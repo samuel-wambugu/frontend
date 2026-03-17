@@ -1,0 +1,111 @@
+allprojects {
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+def newBuildDir = rootProject.layout.buildDirectory.dir('../../build').get()
+rootProject.layout.buildDirectory.value(newBuildDir)
+
+subprojects {
+    def newSubprojectBuildDir = newBuildDir.dir(project.name)
+    layout.buildDirectory.value(newSubprojectBuildDir)
+}
+
+subprojects {
+    evaluationDependsOn(':app')
+}
+
+subprojects {
+    tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+        kotlinOptions {
+            jvmTarget = '17'
+        }
+    }
+
+    tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
+        sourceCompatibility = JavaVersion.VERSION_17.toString()
+        targetCompatibility = JavaVersion.VERSION_17.toString()
+    }
+}
+
+subprojects {
+    def applyAndroidSdkFallback = {
+        def androidExtension = extensions.findByName('android')
+        if (androidExtension == null) {
+            return
+        }
+
+        androidExtension.class.methods
+            .find { it.name == 'setCompileSdk' && it.parameterTypes.length == 1 && it.parameterTypes[0] == Integer.TYPE }
+            ?.invoke(androidExtension, 35)
+
+        def defaultConfig = androidExtension.class.methods
+            .find { it.name == 'getDefaultConfig' }
+            ?.invoke(androidExtension)
+
+        if (defaultConfig != null) {
+            defaultConfig.class.methods
+                .find { it.name == 'setMinSdk' && it.parameterTypes.length == 1 && it.parameterTypes[0] == Integer.TYPE }
+                ?.invoke(defaultConfig, 24)
+
+            defaultConfig.class.methods
+                .find { it.name == 'setTargetSdk' && it.parameterTypes.length == 1 && it.parameterTypes[0] == Integer.TYPE }
+                ?.invoke(defaultConfig, 35)
+        }
+    }
+
+    def applyNamespaceFallback = {
+        def androidExtension = extensions.findByName('android')
+        if (androidExtension == null) {
+            return
+        }
+
+        def getNamespace = androidExtension.class.methods.find { it.name == 'getNamespace' }
+        def setNamespace = androidExtension.class.methods.find { it.name == 'setNamespace' }
+        if (getNamespace == null || setNamespace == null) {
+            return
+        }
+
+        def currentNamespace = getNamespace.invoke(androidExtension) as String
+        if (currentNamespace != null && !currentNamespace.isBlank()) {
+            return
+        }
+
+        def manifestFile = file('src/main/AndroidManifest.xml')
+        if (!manifestFile.exists()) {
+            return
+        }
+
+        def matcher = (manifestFile.text =~ /package\s*=\s*"([^"]+)"/)
+        def packageName = matcher.find() ? matcher.group(1) : null
+
+        if (packageName != null && !packageName.isBlank()) {
+            setNamespace.invoke(androidExtension, packageName)
+        }
+    }
+
+    pluginManager.withPlugin('com.android.library') {
+        applyAndroidSdkFallback()
+        applyNamespaceFallback()
+    }
+
+    pluginManager.withPlugin('com.android.application') {
+        applyAndroidSdkFallback()
+        applyNamespaceFallback()
+    }
+}
+
+gradle.projectsEvaluated {
+    allprojects {
+        tasks.withType(org.gradle.api.tasks.compile.JavaCompile).configureEach {
+            sourceCompatibility = JavaVersion.VERSION_17.toString()
+            targetCompatibility = JavaVersion.VERSION_17.toString()
+        }
+    }
+}
+
+tasks.register('clean', Delete) {
+    delete rootProject.layout.buildDirectory
+}
