@@ -1,0 +1,18 @@
+[build]
+  # Install Flutter SDK and build the web app
+  command = """
+    if [ ! -d "$HOME/flutter" ]; then
+      git clone https://github.com/flutter/flutter.git -b stable --depth 1 "$HOME/flutter"
+    fi
+    export PATH="$HOME/flutter/bin:$PATH"
+    flutter precache --web
+    flutter pub get
+    flutter build web --release
+  """
+  publish = "build/web"
+
+# SPA redirect: send all paths to index.html so Flutter handles routing
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
