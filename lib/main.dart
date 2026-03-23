@@ -32,6 +32,7 @@ import 'providers/location_provider.dart';
 import 'providers/sensor_provider.dart';
 import 'providers/voice_provider.dart';
 import 'services/push_notification_service.dart';
+import 'utils/api_config.dart';
 import 'utils/app_text.dart';
 import 'utils/theme.dart';
 
@@ -83,6 +84,10 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  assert(() {
+    debugPrint('Resolved API base URL: ${ApiConfig.baseUrl}');
+    return true;
+  }());
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
   await PushNotificationService.instance.initializeRouting();
   runApp(const MyApp());

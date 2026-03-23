@@ -1,6 +1,9 @@
 import 'package:flutter/foundation.dart';
 
 class ApiConfig {
+  static const String _productionBaseUrl =
+      'https://backend-z0m4.onrender.com/api';
+
   // Override with: --dart-define=API_BASE_URL=http://192.168.1.50:8000/api
   static final String baseUrl = _resolveBaseUrl();
 
@@ -57,6 +60,11 @@ class ApiConfig {
     const envBaseUrl = String.fromEnvironment('API_BASE_URL', defaultValue: '');
     if (envBaseUrl.trim().isNotEmpty) {
       return _normalize(envBaseUrl);
+    }
+
+    // Use hosted backend for production builds when no override is provided.
+    if (kReleaseMode) {
+      return _productionBaseUrl;
     }
 
     // Android emulators cannot reach host localhost directly.

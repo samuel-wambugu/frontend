@@ -1,21 +1,33 @@
 import 'package:http/http.dart' as http;
 import 'dart:convert';
-import '../config/api_config.dart';
+import '../utils/api_config.dart';
 
 class ApiService {
-  // Use the baseUrl from config
-  final String baseUrl = ApiConfig.baseUrl;
+  String _normalizeEndpoint(String endpoint) {
+    var output = endpoint.trim();
+    while (output.startsWith('/')) {
+      output = output.substring(1);
+    }
+    while (output.endsWith('/')) {
+      output = output.substring(0, output.length - 1);
+    }
+    return output;
+  }
+
+  Uri _buildUri(String endpoint) {
+    return Uri.parse('${ApiConfig.baseUrl}/${_normalizeEndpoint(endpoint)}/');
+  }
 
   // GET request example
   Future<Map<String, dynamic>> get(String endpoint) async {
     try {
       final response = await http.get(
-        Uri.parse('$baseUrl/api/$endpoint/'),
+        _buildUri(endpoint),
         headers: {
           'Content-Type': 'application/json',
           // Add any auth headers if needed
         },
-      ).timeout(const Duration(seconds: 30));
+      ).timeout(ApiConfig.timeout);
 
       if (response.statusCode == 200) {
         return json.decode(response.body);
@@ -34,11 +46,11 @@ class ApiService {
     try {
       final response = await http
           .post(
-            Uri.parse('$baseUrl/api/$endpoint/'),
+            _buildUri(endpoint),
             headers: {'Content-Type': 'application/json'},
             body: json.encode(data),
           )
-          .timeout(const Duration(seconds: 30));
+          .timeout(ApiConfig.timeout);
 
       return json.decode(response.body);
     } catch (e) {

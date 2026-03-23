@@ -1,19 +1,19 @@
+import '../utils/api_config.dart' as shared;
+
+// Legacy compatibility wrapper. Prefer importing ../utils/api_config.dart.
 class ApiConfig {
-  // Development (local)
-  static const String baseUrlDev = 'http://localhost:8000';
+  static String get baseUrl => shared.ApiConfig.baseUrl;
 
-  // PRODUCTION - YOUR LIVE BACKEND
-  static const String baseUrlProd = 'https://backend-z0m4.onrender.com';
+  static Duration get timeout => shared.ApiConfig.timeout;
 
-  // Automatically use correct URL based on build mode
-  static String get baseUrl {
-    // Check if running in production (release mode)
-    const bool isRelease = bool.fromEnvironment('dart.vm.product');
-    return isRelease ? baseUrlProd : baseUrlDev;
-  }
-
-  // Helper method to get full URL
   static String getUrl(String endpoint) {
-    return '$baseUrl/$endpoint';
+    var output = endpoint.trim();
+    while (output.startsWith('/')) {
+      output = output.substring(1);
+    }
+    while (output.endsWith('/')) {
+      output = output.substring(0, output.length - 1);
+    }
+    return '$baseUrl/$output';
   }
 }
